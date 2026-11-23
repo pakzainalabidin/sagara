@@ -298,6 +298,32 @@
             return `${yyyy}-${mm}-${dd}`;
         }
 
+        function getTipeKamarPresensi() {
+    const fMP = document.getElementById('filter-mapel-presensi');
+    const jabatanAktif = (
+        document.getElementById('select-jabatan-guru')?.value ||
+        currentUser?.jabatan ||
+        ''
+    ).toLowerCase();
+
+    if (jabatanAktif.includes('pjok')) return 'PJOK';
+    if (jabatanAktif.includes('pai') || jabatanAktif.includes('agama')) return 'PAI';
+    if (jabatanAktif.includes('inggris')) return 'Bahasa Inggris';
+    if (jabatanAktif.includes('madura')) return 'Bahasa Madura';
+
+    if (fMP && fMP.value) return fMP.value;
+    return 'Umum';
+}
+
+function getSuffixPresensiDariJabatan(jabatan = '') {
+    const j = String(jabatan).toLowerCase();
+    if (j.includes('pjok')) return '_PJOK';
+    if (j.includes('pai') || j.includes('agama')) return '_PAI';
+    if (j.includes('inggris')) return '_Bahasa Inggris';
+    if (j.includes('madura')) return '_Bahasa Madura';
+    return '';
+}
+
         function normalizeDataServer() {
     if (!GLOBAL_DATA.presensi) GLOBAL_DATA.presensi = {};
     let normalizedPresensi = {};
@@ -4968,21 +4994,20 @@ function bukaKunciPresensi() {
                 let siswaDiKelas = (GLOBAL_DATA.siswa || []).filter(s => kBase === 'Semua' || s.kelas.includes(kBase));
                 let siswaVal = siswaDiKelas.length > 0 ? 100 : 0;
 
-                // 3. PRESENSI (Cek Semua Histori Absen Sebelumnya, bukan cuma hari ini)
+                // 3. PRESENSI (Cek khusus sesuai jabatan/mapel guru tersebut)
+                const suffixAbsen = getSuffixPresensiDariJabatan(u.jabatan);
+                const keysPresensiGuru = Object.keys(GLOBAL_DATA.presensi || {}).filter(k => {
+                    if (suffixAbsen === '') return !k.includes('_');
+                    return k.endsWith(suffixAbsen);
+                });
+
                 let presensiVal = 0;
                 if (siswaDiKelas.length > 0) {
                     let siswaPernahAbsen = 0;
                     siswaDiKelas.forEach(s => {
-                        let adaAbsen = false;
-                        for (let tgl in GLOBAL_DATA.presensi) {
-                            if (GLOBAL_DATA.presensi[tgl][s.nisn]) {
-                                adaAbsen = true;
-                                break;
-                            }
-                        }
+                        const adaAbsen = keysPresensiGuru.some(k => Boolean(GLOBAL_DATA.presensi[k]?.[s.nisn]));
                         if (adaAbsen) siswaPernahAbsen++;
                     });
-                    // Dapatkan persentase siswa yang minimal pernah diabsen 1 kali
                     presensiVal = Math.round((siswaPernahAbsen / siswaDiKelas.length) * 100);
                 }
 
@@ -5102,83 +5127,95 @@ function bukaKunciPresensi() {
 
         // FITUR BARU: Proses Hitung & Cetak PDF Rekap Presensi
         function prosesExportPDF() {
-            if(!window.jspdf) return showToast('Pustaka PDF belum termuat', 'error');
-            
-            const tglMulai = document.getElementById('export-tgl-mulai').value;
-            const tglAkhir = document.getElementById('export-tgl-akhir').value;
-            const fKelas = document.getElementById('filter-kelas-presensi').value;
-            
-            if(!tglMulai || !tglAkhir) {
-                showToast('Tanggal mulai dan akhir wajib diisi!', 'warning');
-                return;
-            }
+    if (!window.jspdf) return showToast('Pustaka PDF belum termuat', 'error');
 
-            const { jsPDF } = window.jspdf;
-            const doc = new jsPDF('p', 'pt', 'a4'); 
+    const tglMulai = document.getElementById('export-tgl-mulai').value;
+    const tglAkhir = document.getElementById('export-tgl-akhir').value;
+    const fKelas = document.getElementById('filter-kelas-presensi').value;
 
-            doc.setFontSize(14);
-            const kelasText = fKelas === 'Semua' ? 'Semua Kelas' : 'Kelas ' + fKelas;
-            doc.text(`Rekapitulasi Presensi Siswa - ${kelasText}`, 40, 40);
-            doc.setFontSize(10);
-            doc.text(`Periode: ${tglMulai} s/d ${tglAkhir}`, 40, 60);
+    if (!tglMulai || !tglAkhir) {
+        showToast('Tanggal mulai dan akhir wajib diisi!', 'warning');
+        return;
+    }
+    if (tglMulai > tglAkhir) {
+        showToast('Tanggal mulai tidak boleh melebihi tanggal akhir!', 'warning');
+        return;
+    }
 
-            // Logika Cerdas: Mencari tanggal yang masuk dalam rentang pilihan
-            const dMulai = new Date(tglMulai);
-            const dAkhir = new Date(tglAkhir);
-            
-            let targetDates = Object.keys(GLOBAL_DATA.presensi || {}).filter(d => {
-                const dDate = new Date(d);
-                return dDate >= dMulai && dDate <= dAkhir;
-            });
+    const tipeKamar = getTipeKamarPresensi();
+    const suffix = (tipeKamar && tipeKamar !== 'Umum') ? `_${tipeKamar}` : '';
 
-            let headRow = ['No', 'NISN', 'Nama Siswa', 'Hadir (H)', 'Sakit (S)', 'Izin (I)', 'Alfa (A)'];
-            const bodyData = [];
-            let no = 1;
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF('p', 'pt', 'a4');
 
-            // Menarik data siswa yang sedang tampil di layar
-            document.querySelectorAll('#body-presensi tr').forEach(row => {
-                if(row.style.display !== 'none') {
-                    const nisn = row.getAttribute('data-nisn');
-                    const nama = row.cells[2].innerText;
-                    
-                    let h = 0, s = 0, i = 0, a = 0;
-                    
-                    // Menghitung akumulasi absen sesuai rentang waktu
-                    targetDates.forEach(d => {
-                        const status = GLOBAL_DATA.presensi[d][nisn];
-                        if(status === 'H') h++;
-                        if(status === 'S') s++;
-                        if(status === 'I') i++;
-                        if(status === 'A') a++;
-                    });
+    const kelasText = fKelas === 'Semua' ? 'Semua Kelas' : 'Kelas ' + fKelas;
+    const labelKamar = (tipeKamar && tipeKamar !== 'Umum') ? tipeKamar : 'Guru Kelas';
 
-                    bodyData.push([no++, nisn, nama, h, s, i, a]);
-                }
-            });
+    doc.setFontSize(14);
+    doc.text(`Rekapitulasi Presensi Siswa (${labelKamar}) - ${kelasText}`, 40, 40);
+    doc.setFontSize(10);
+    doc.text(`Periode: ${tglMulai} s/d ${tglAkhir}`, 40, 60);
 
-            if(bodyData.length === 0) {
-                showToast('Tidak ada data siswa untuk diekspor!', 'warning');
-                return;
-            }
+    const presensiDB = GLOBAL_DATA.presensi || {};
 
-            // Menyusun Tabel PDF
-            doc.autoTable({
-                head: [headRow],
-                body: bodyData,
-                startY: 75,
-                styles: { fontSize: 9, cellPadding: 4, halign: 'center' },
-                columnStyles: { 
-                    1: { halign: 'left' }, 
-                    2: { halign: 'left' } 
-                },
-                headStyles: { fillColor: [25, 135, 84] }, // Warna Hijau Tema Presensi
-                theme: 'grid'
-            });
-
-            doc.save(`Rekap_Presensi_${kelasText.replace(/ /g, '_')}.pdf`);
-            tutupModalExport();
-            showToast('Rekap Presensi berhasil diunduh!', 'success');
+    const targetKeys = Object.keys(presensiDB).filter(key => {
+        if (suffix === '') {
+            if (key.includes('_')) return false;
+            return key >= tglMulai && key <= tglAkhir;
+        } else {
+            if (!key.endsWith(suffix)) return false;
+            const tglMurni = key.slice(0, -suffix.length);
+            return tglMurni >= tglMulai && tglMurni <= tglAkhir;
         }
+    });
+
+    const headRow = ['No', 'NISN', 'Nama Siswa', 'Hadir (H)', 'Sakit (S)', 'Izin (I)', 'Alfa (A)'];
+    const bodyData = [];
+    let no = 1;
+
+    document.querySelectorAll('#body-presensi tr').forEach(row => {
+        if (row.style.display !== 'none') {
+            const nisn = row.getAttribute('data-nisn');
+            const nama = row.cells[2].innerText;
+
+            let h = 0, s = 0, i = 0, a = 0;
+
+            targetKeys.forEach(k => {
+                const recordTanggal = presensiDB[k] || {};
+                const status = recordTanggal[nisn];
+                if (status === 'H') h++;
+                else if (status === 'S') s++;
+                else if (status === 'I') i++;
+                else if (status === 'A') a++;
+            });
+
+            bodyData.push([no++, nisn, nama, h, s, i, a]);
+        }
+    });
+
+    if (bodyData.length === 0) {
+        showToast('Tidak ada data siswa untuk diekspor!', 'warning');
+        return;
+    }
+
+    doc.autoTable({
+        head: [headRow],
+        body: bodyData,
+        startY: 75,
+        styles: { fontSize: 9, cellPadding: 4, halign: 'center' },
+        columnStyles: {
+            1: { halign: 'left' },
+            2: { halign: 'left' }
+        },
+        headStyles: { fillColor: [25, 135, 84] },
+        theme: 'grid'
+    });
+
+    const namaFileKamar = labelKamar.replace(/\s+/g, '_');
+    doc.save(`Rekap_Presensi_${kelasText.replace(/\s+/g, '_')}_${namaFileKamar}.pdf`);
+    tutupModalExport();
+    showToast('Rekap Presensi berhasil diunduh!', 'success');
+}
         
         function exportDataSiswaPDF() {
             if(!window.jspdf) return showToast('PDF Lib Error', 'error');
