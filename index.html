@@ -1056,27 +1056,31 @@ if (action === 'deletePesanBanyak') {
                             </div>
                             
                             <div class="row mb-3">
-                                <div class="col-md-3 col-6 mb-2">
-                                    <div class="p-2 border rounded bg-primary bg-opacity-10 text-primary text-center h-100">
-                                        <div class="h3 fw-bold mb-0">139</div><div class="small">Hari Efektif Ganjil</div>
-                                    </div>
-                                </div>
-                                <div class="col-md-3 col-6 mb-2">
-                                    <div class="p-2 border rounded bg-primary bg-opacity-10 text-primary text-center h-100">
-                                        <div class="h3 fw-bold mb-0">124</div><div class="small">Hari Efektif Genap</div>
-                                    </div>
-                                </div>
-                                <div class="col-md-3 col-6 mb-2">
-                                    <div class="p-2 border rounded bg-success bg-opacity-10 text-success text-center h-100">
-                                        <div class="h3 fw-bold mb-0">36</div><div class="small">Minggu Efektif</div>
-                                    </div>
-                                </div>
-                                <div class="col-md-3 col-6 mb-2">
-                                    <div class="p-2 border rounded bg-danger bg-opacity-10 text-danger text-center h-100">
-                                        <div class="h3 fw-bold mb-0">18</div><div class="small">Total Libur Nasional</div>
-                                    </div>
-                                </div>
-                            </div>
+    <div class="col-md-3 col-6 mb-2">
+        <div class="p-2 border rounded bg-primary bg-opacity-10 text-primary text-center h-100">
+            <div class="h3 fw-bold mb-0">120 Hari</div>
+            <div class="small fw-bold">Efektif Ganjil (20 Pekan × 6 Hari)</div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6 mb-2">
+        <div class="p-2 border rounded bg-primary bg-opacity-10 text-primary text-center h-100">
+            <div class="h3 fw-bold mb-0">114 Hari</div>
+            <div class="small fw-bold">Efektif Genap (19 Pekan × 6 Hari)</div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6 mb-2">
+        <div class="p-2 border rounded bg-success bg-opacity-10 text-success text-center h-100">
+            <div class="h3 fw-bold mb-0">234 Hari</div>
+            <div class="small fw-bold">Akumulasi Total Hari (39 Pekan)</div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6 mb-2">
+        <div class="p-2 border rounded bg-danger bg-opacity-10 text-danger text-center h-100">
+            <div class="h3 fw-bold mb-0">78 Hari</div>
+            <div class="small fw-bold">Tidak Efektif (13 Pekan × 6 Hari)</div>
+        </div>
+    </div>
+</div>
 
                             <div class="row mt-3">
                                 <div class="col-12">
@@ -1412,12 +1416,24 @@ if (action === 'deletePesanBanyak') {
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <div class="p-3 border rounded bg-white shadow-sm h-100">
-                                    <div class="small text-muted fw-bold mb-2">RINGKASAN HARI & MINGGU EFEKTIF</div>
-                                    <div class="d-flex justify-content-between mb-1"><span>Semester Ganjil:</span> <strong class="text-primary">139 Hari</strong></div>
-                                    <div class="d-flex justify-content-between mb-1"><span>Semester Genap:</span> <strong class="text-primary">124 Hari</strong></div>
-                                    <div class="d-flex justify-content-between text-success mt-2 pt-2 border-top"><span>Total Minggu Efektif:</span> <strong>36 Minggu</strong></div>
-                                </div>
-                            </div>
+    <div class="small text-muted fw-bold mb-2">RINGKASAN HARI & PEKAN EFEKTIF (6 HARI KERJA)</div>
+    <div class="d-flex justify-content-between mb-1">
+        <span>Semester Ganjil (20 Pekan):</span>
+        <strong class="text-primary">120 Hari</strong>
+    </div>
+    <div class="d-flex justify-content-between mb-1">
+        <span>Semester Genap (19 Pekan):</span>
+        <strong class="text-primary">114 Hari</strong>
+    </div>
+    <div class="d-flex justify-content-between mb-1">
+        <span>Total Pekan Efektif:</span>
+        <strong class="text-info">39 Pekan (52 Total Pekan)</strong>
+    </div>
+    <div class="d-flex justify-content-between text-success mt-2 pt-2 border-top">
+        <span>Akumulasi Total Hari Efektif:</span>
+        <strong>234 Hari</strong>
+    </div>
+</div>
                             <div class="col-md-6 mb-3">
                                 <div class="p-3 border rounded bg-white shadow-sm h-100">
                                     <div class="small text-muted fw-bold mb-2">RINCIAN HARI LIBUR NASIONAL & CUTI BERSAMA (2026/2027)</div>
